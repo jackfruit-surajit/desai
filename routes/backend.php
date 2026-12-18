@@ -291,6 +291,9 @@
                 Route::get('daily-sales-report-breakdown/{driver_id}/{date}', ['uses' => 'Warehouse\DailySalesReportController@driverBreakdown', 'as' => 'warehouse-daily-sales-report-breakdown']);
                 Route::post('driver-return-store', ['uses' => 'Warehouse\DailySalesReportController@storeReturn', 'as' => 'warehouse-driver-return-store']);
 
+                Route::get('driver-daily-settlement', ['uses' => 'Warehouse\DriverDailySettlementController@index', 'as' => 'warehouse-driver-daily-settlement']);
+                Route::get('driver-daily-settlement/{id}', ['uses' => 'Warehouse\DriverDailySettlementController@show', 'as' => 'warehouse-driver-daily-settlement-show']);
+
                 Route::get('product-daily-sales-report', ['uses' => 'Warehouse\ProductDailySalesReportController@index', 'as' => 'warehouse-product-daily-sales-report']);
                 Route::get('product-daily-sales-report-breakdown/{product_id}/{date}', ['uses' => 'Warehouse\ProductDailySalesReportController@productDriverBreakdown', 'as' => 'warehouse-product-daily-sales-report-breakdown']);
                 Route::get('product-daily-sales-report-export', ['uses' => 'Warehouse\ProductDailySalesReportController@exportCsv', 'as' => 'warehouse-product-daily-sales-report-export']);

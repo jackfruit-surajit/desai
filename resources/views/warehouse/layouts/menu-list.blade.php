@@ -52,6 +52,12 @@ $role = Role::find($user->role_id);
       ></a>
   </li>
 
+  <li class="pc-item pc-hasmenu {{ request()->routeIs('warehouse-driver-daily-settlement*') ? 'active' : '' }}">
+    <a href="{{route('warehouse-driver-daily-settlement')}}" class="pc-link"
+      ><span class="pc-micon"> <i class="fa fa-file-invoice-dollar"></i></span><span class="pc-mtext">Driver Daily Settlement</span
+      ></a>
+  </li>
+
   <li class="pc-item pc-hasmenu">
     <a href="{{route('warehouse-product-daily-sales-report')}}" class="pc-link"
       ><span class="pc-micon"> <i class="fa fa-boxes-stacked"></i></span><span class="pc-mtext">Product Daily Sales</span
