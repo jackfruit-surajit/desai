@@ -1,15 +1,190 @@
 <?php
 
 namespace App\Http\Controllers\Api;
+
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\DriverDailySettlement;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
-use Hash;
-use DB;
 
 class DriverDailySettlementController extends Controller
 {
+    public function getByDriver(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'driver_id' => 'required|integer',
+        ]);
 
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => 422,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+                'data'    => [],
+            ], 422);
+        }
+
+        $settlements = DriverDailySettlement::where('driver_id', (int) $request->driver_id)
+            ->orderBy('settlement_date', 'desc')
+            ->orderBy('id', 'desc')
+            ->get();
+
+        return response()->json([
+            'status'  => 200,
+            'message' => $settlements->isNotEmpty()
+                ? 'Driver daily settlements fetched successfully.'
+                : 'No daily settlements found for this driver.',
+            'data'    => $settlements,
+        ], 200);
+    }
+
+    public function store(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'driver_id'            => 'required|integer',
+            'warehouse_id'         => 'nullable|integer',
+            'vehicle_id'           => 'nullable|integer',
+            'route_id'             => 'nullable|integer',
+            'settlement_date'      => 'required|date',
+            'challan_no'           => 'nullable|string|max:255',
+
+            'products'             => 'nullable|array',
+            'category_totals'      => 'nullable|array',
+
+            'old_receipts'         => 'nullable|array',
+            'old_receipt_total'    => 'nullable|numeric|min:0',
+            'sold_total'           => 'nullable|numeric|min:0',
+            'grand_sold_total'     => 'nullable|numeric|min:0',
+
+            'expenditures'         => 'nullable|array',
+            'total_expenditure'    => 'nullable|numeric|min:0',
+
+            'credits'              => 'nullable|array',
+            'total_credit'         => 'nullable|numeric|min:0',
+
+            'online_receipts'      => 'nullable|array',
+            'online_receipt_total' => 'nullable|numeric|min:0',
+
+            'cash_denominations'   => 'nullable|array',
+            'cash_total'           => 'nullable|numeric|min:0',
+
+            'grand_cash_total'     => 'nullable|numeric|min:0',
+            'difference'           => 'nullable|numeric',
+            'remark'               => 'nullable|string',
+            'delivered_by'         => 'nullable|string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => 422,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+                'data'    => [],
+            ], 422);
+        }
+
+        $settlementDate = date('Y-m-d', strtotime($request->settlement_date));
+
+        if (DriverDailySettlement::where('driver_id', (int) $request->driver_id)->whereDate('settlement_date', $settlementDate)->exists()) {
+            return response()->json([
+                'status'  => 422,
+                'message' => 'Daily settlement has already been submitted for this driver on ' . $settlementDate . '.',
+                'data'    => [],
+            ], 422);
+        }
+
+        DB::beginTransaction();
+        try {
+            $products = $request->input('products', []);
+            $oldReceipts = $request->input('old_receipts', []);
+            $expenditures = $request->input('expenditures', []);
+            $credits = $request->input('credits', []);
+            $onlineReceipts = $request->input('online_receipts', []);
+            $cashDenom = $request->input('cash_denominations', []);
+
+            // Server-side recalculation for accurate A vs B tally
+            $soldTotal = !empty($products)
+                ? collect($products)->sum(fn ($item) => (float) ($item['sub_total'] ?? 0))
+                : (float) $request->input('sold_total', 0);
+
+            $oldReceiptTotal = !empty($oldReceipts)
+                ? collect($oldReceipts)->sum(fn ($item) => (float) ($item['amount'] ?? 0))
+                : (float) $request->input('old_receipt_total', 0);
+
+            $grandSoldTotal = round($soldTotal + $oldReceiptTotal, 2);
+
+            $totalExpenditure = !empty($expenditures)
+                ? collect($expenditures)->sum(fn ($item) => (float) ($item['amount'] ?? 0))
+                : (float) $request->input('total_expenditure', 0);
+
+            $totalCredit = !empty($credits)
+                ? collect($credits)->sum(fn ($item) => (float) ($item['amount'] ?? 0))
+                : (float) $request->input('total_credit', 0);
+
+            $onlineReceiptTotal = !empty($onlineReceipts)
+                ? collect($onlineReceipts)->sum(fn ($item) => (float) ($item['amount'] ?? 0))
+                : (float) $request->input('online_receipt_total', 0);
+
+            if (!empty($cashDenom)) {
+                $cashTotal =
+                    ((int) ($cashDenom['note_500'] ?? 0) * 500) +
+                    ((int) ($cashDenom['note_200'] ?? 0) * 200) +
+                    ((int) ($cashDenom['note_100'] ?? 0) * 100) +
+                    ((int) ($cashDenom['note_50'] ?? 0) * 50) +
+                    ((int) ($cashDenom['note_20'] ?? 0) * 20) +
+                    ((int) ($cashDenom['note_10'] ?? 0) * 10) +
+                    ((int) ($cashDenom['note_5'] ?? 0) * 5) +
+                    (float) ($cashDenom['coins_amount'] ?? 0);
+            } else {
+                $cashTotal = (float) $request->input('cash_total', 0);
+            }
+
+            $grandCashTotal = round($cashTotal + $totalExpenditure + $totalCredit + $onlineReceiptTotal, 2);
+            $difference = round($grandSoldTotal - $grandCashTotal, 2);
+
+            $settlement = DriverDailySettlement::create([
+                'driver_id'            => (int) $request->driver_id,
+                'settlement_date'      => $settlementDate,
+                'warehouse_id'         => $request->warehouse_id,
+                'vehicle_id'           => $request->vehicle_id,
+                'route_id'             => $request->route_id,
+                'challan_no'           => $request->challan_no ?: ('CH-' . date('Ymd', strtotime($settlementDate)) . '-' . $request->driver_id),
+                'products'             => $products,
+                'category_totals'      => $request->input('category_totals', []),
+                'old_receipts'         => $oldReceipts,
+                'old_receipt_total'    => number_format($oldReceiptTotal, 2, '.', ''),
+                'sold_total'           => number_format($soldTotal, 2, '.', ''),
+                'grand_sold_total'     => number_format($grandSoldTotal, 2, '.', ''),
+                'expenditures'         => $expenditures,
+                'total_expenditure'    => number_format($totalExpenditure, 2, '.', ''),
+                'credits'              => $credits,
+                'total_credit'         => number_format($totalCredit, 2, '.', ''),
+                'online_receipts'      => $onlineReceipts,
+                'online_receipt_total' => number_format($onlineReceiptTotal, 2, '.', ''),
+                'cash_denominations'   => $cashDenom,
+                'cash_total'           => number_format($cashTotal, 2, '.', ''),
+                'grand_cash_total'     => number_format($grandCashTotal, 2, '.', ''),
+                'difference'           => number_format($difference, 2, '.', ''),
+                'remark'               => $request->remark,
+                'delivered_by'         => $request->delivered_by,
+            ]);
+
+            DB::commit();
+
+            return response()->json([
+                'status'  => 200,
+                'message' => 'Driver daily settlement saved successfully.',
+                'data'    => $settlement,
+            ], 200);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'status'  => 500,
+                'message' => 'Failed to save driver daily settlement: ' . $e->getMessage(),
+                'data'    => [],
+            ], 500);
+        }
+    }
 }

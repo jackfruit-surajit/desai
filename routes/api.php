@@ -64,6 +64,8 @@ Route::prefix('driver')->group(function() {
     Route::post('accept-assigned-products', ['uses' => 'Api\DriverApiController@acceptAssignedProducts', 'as' => 'accept-assigned-products']);
     Route::post('product-stock', ['uses' => 'Api\DriverApiController@driverProductStock', 'as' => 'product-stock']);
     Route::post('product-list', ['uses' => 'Api\DriverApiController@productList', 'as' => 'driver-product-list']);
+    Route::get('daily-settlement', ['uses' => 'Api\DriverDailySettlementController@getByDriver', 'as' => 'driver-daily-settlement-list']);
+    Route::post('daily-settlement', ['uses' => 'Api\DriverDailySettlementController@store', 'as' => 'driver-daily-settlement']);
 
 });
 
