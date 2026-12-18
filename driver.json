@@ -1,0 +1,192 @@
+{
+  "driver_id": 33,
+  "warehouse_id": 35,
+  "vehicle_id": 6,
+  "route_id": 1,
+  "settlement_date": "2026-12-18",
+  "challan_no": "1849",
+
+  "products": [
+    {
+      "product_id": 23,
+      "category": "CSD",
+      "product_name": "Soda 300 x 24",
+      "delivered_cases": 15,
+      "delivered_bottles": 0,
+      "returned_cases": 5,
+      "returned_bottles": 0,
+      "carry_forward_cases": 0,
+      "carry_forward_bottles": 0,
+      "sold_cases": 10,
+      "sold_bottles": 0,
+      "rate": 200.00,
+      "sub_total": 2000.00
+    },
+    {
+      "product_id": 25,
+      "category": "CSD",
+      "product_name": "Drinks 150 x 24",
+      "delivered_cases": 12,
+      "delivered_bottles": 0,
+      "returned_cases": 2,
+      "returned_bottles": 0,
+      "carry_forward_cases": 0,
+      "carry_forward_bottles": 0,
+      "sold_cases": 10,
+      "sold_bottles": 0,
+      "rate": 200.00,
+      "sub_total": 2000.00
+    },
+    {
+      "product_id": 7,
+      "category": "WATER",
+      "product_name": "Water 250 x 24",
+      "delivered_cases": 12,
+      "delivered_bottles": 0,
+      "returned_cases": 2,
+      "returned_bottles": 0,
+      "carry_forward_cases": 0,
+      "carry_forward_bottles": 0,
+      "sold_cases": 10,
+      "sold_bottles": 0,
+      "rate": 130.00,
+      "sub_total": 1300.00
+    },
+    {
+      "product_id": 8,
+      "category": "WATER",
+      "product_name": "Water 500 x 24",
+      "delivered_cases": 10,
+      "delivered_bottles": 0,
+      "returned_cases": 0,
+      "returned_bottles": 0,
+      "carry_forward_cases": 0,
+      "carry_forward_bottles": 0,
+      "sold_cases": 10,
+      "sold_bottles": 0,
+      "rate": 160.00,
+      "sub_total": 1600.00
+    },
+    {
+      "product_id": 4,
+      "category": "JUICE",
+      "product_name": "Juice 250 ml x 24",
+      "delivered_cases": 6,
+      "delivered_bottles": 0,
+      "returned_cases": 1,
+      "returned_bottles": 0,
+      "carry_forward_cases": 0,
+      "carry_forward_bottles": 0,
+      "sold_cases": 5,
+      "sold_bottles": 0,
+      "rate": 360.00,
+      "sub_total": 1800.00
+    },
+    {
+      "product_id": 22,
+      "category": "MILK",
+      "product_name": "Lassi 180ml x 30",
+      "delivered_cases": 1,
+      "delivered_bottles": 0,
+      "returned_cases": 0,
+      "returned_bottles": 0,
+      "carry_forward_cases": 0,
+      "carry_forward_bottles": 0,
+      "sold_cases": 1,
+      "sold_bottles": 0,
+      "rate": 600.00,
+      "sub_total": 600.00
+    },
+    {
+      "product_id": 39,
+      "category": "MILK",
+      "product_name": "Milk 1000ml x 12",
+      "delivered_cases": 1,
+      "delivered_bottles": 0,
+      "returned_cases": 0,
+      "returned_bottles": 0,
+      "carry_forward_cases": 0,
+      "carry_forward_bottles": 0,
+      "sold_cases": 1,
+      "sold_bottles": 0,
+      "rate": 780.00,
+      "sub_total": 780.00
+    }
+  ],
+
+  "category_totals": {
+    "csd_total": 4000.00,
+    "water_total": 2900.00,
+    "juice_total": 1800.00,
+    "milk_total": 1380.00
+  },
+
+  "old_receipts": [
+    {
+      "shop_id": 7,
+      "amount": 1000.00,
+      "remark": "Previous bill due collected"
+    },
+    {
+      "shop_id": 11,
+      "amount": 500.00,
+      "remark": "Old credit settled"
+    }
+  ],
+  "old_receipt_total": 1500.00,
+  "sold_total": 10080.00,
+  "grand_sold_total": 11580.00,
+
+  "expenditures": [
+    {
+      "type": "CNG",
+      "amount": 600.00,
+      "remark": "CNG refill from collection"
+    },
+    {
+      "type": "PETROL",
+      "amount": 400.00,
+      "remark": "Petrol refill"
+    }
+  ],
+  "total_expenditure": 1000.00,
+
+  "credits": [
+    {
+      "shop_id": 12,
+      "amount": 1200.00,
+      "remark": "Today credit sale"
+    }
+  ],
+  "total_credit": 1200.00,
+
+  "online_receipts": [
+    {
+      "shop_id": 13,
+      "payment_mode": "UPI",
+      "transaction_ref": "UPI123456789",
+      "amount": 2380.00
+    }
+  ],
+  "online_receipt_total": 2380.00,
+
+  "cash_denominations": {
+    "note_500": 8,
+    "note_200": 7,
+    "note_100": 10,
+    "note_50": 6,
+    "note_20": 10,
+    "note_10": 5,
+    "note_5": 6,
+    "coins_amount": 20.00
+  },
+  "cash_total": 7000.00,
+
+  "grand_cash_total": 11580.00,
+  "difference": 0.00,
+
+  "remark": "All stock and cash tallied on route completion.",
+  "delivered_by": "Surajit M",
+  "received_by": null,
+  "account_by": null
+}
