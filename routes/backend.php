@@ -133,6 +133,16 @@
                 
                 Route::get('warehouses', ['uses' => 'Admin\WarehouseController@warehouseList', 'as' => 'warehouses']);
                 Route::get('get-warehouse-datatable', ['uses' => 'Admin\WarehouseController@getWarehouseDatatable', 'as' => 'warehouse-datatable']);
+
+                // Category Management
+                Route::get('categories', ['uses' => 'Admin\CategoryController@index', 'as' => 'categories']);
+                Route::get('get-category-datatable', ['uses' => 'Admin\CategoryController@getCategoryDatatable', 'as' => 'category-datatable']);
+                Route::get('category-add', ['uses' => 'Admin\CategoryController@create', 'as' => 'category-add']);
+                Route::post('category-store', ['uses' => 'Admin\CategoryController@store', 'as' => 'category-store']);
+                Route::get('category-edit/{id}', ['uses' => 'Admin\CategoryController@edit', 'as' => 'category-edit']);
+                Route::post('category-update', ['uses' => 'Admin\CategoryController@update', 'as' => 'category-update']);
+                Route::get('category-delete/{id}', ['uses' => 'Admin\CategoryController@delete', 'as' => 'category-delete']);
+                Route::get('category-status-change/{id}', ['uses' => 'Admin\CategoryController@statusChange', 'as' => 'category-status-change']);
             
                 Route::get('products', ['uses' => 'Admin\ProductController@index', 'as' => 'products']);
                 Route::get('get-product-datatable', ['uses' => 'Admin\ProductController@getProductDatatable', 'as' => 'product-datatable']);

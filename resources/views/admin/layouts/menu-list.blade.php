@@ -74,6 +74,12 @@ $role = Role::find($user->role_id);
     </ul>
   </li>
   
+  <li class="pc-item pc-hasmenu {{ Request::is('admin/categor*') ? 'active' : '' }}">
+    <a href="{{route('categories')}}" class="pc-link"
+      ><span class="pc-micon"> <i class="fa fa-tags"></i></span><span class="pc-mtext">Category Management</span
+      ></a>
+  </li>
+
   <li class="pc-item pc-hasmenu">
     <a href="{{route('products')}}" class="pc-link"
       ><span class="pc-micon"> <i class="fa fa-list"></i></span><span class="pc-mtext">Product Management</span
