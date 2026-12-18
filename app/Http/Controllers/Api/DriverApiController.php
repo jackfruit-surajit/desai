@@ -280,6 +280,8 @@ class DriverApiController extends Controller
         }
         
         $result = Customer::where('customers.road_id',$request->route_id)->orderBy('customers.sequence','asc')->get(['customers.id','customers.name','customers.shop_name']);
+        
+        
         $route_details = Road::where('id',$request->route_id)->where('status','1')->first(['id','area_id','road_name','full_address']);
         
         if(count($result) > 0){

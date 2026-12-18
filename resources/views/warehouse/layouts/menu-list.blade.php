@@ -63,7 +63,7 @@ $role = Role::find($user->role_id);
       ><span class="pc-micon"> <i class="fa fa-book"></i></span><span class="pc-mtext">Invoice Management</span
       ></a>
   </li>
-
+  
   <li class="pc-item pc-hasmenu {{ request()->is('warehouse/vehicle*') ? 'pc-trigger active' : '' }}">
     <a href="javascript:;" class="pc-link"
       ><span class="pc-micon"> <i class="fa fa-gas-pump"></i></span><span class="pc-mtext">Fleet & Expenses</span

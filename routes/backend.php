@@ -163,7 +163,8 @@
                 Route::get('driver-route-logs', ['uses' => 'Admin\StaffController@driverRouteLogs', 'as' => 'driver-route-logs']);
                 Route::get('get-driver-route-logs-datatable', ['uses' => 'Admin\StaffController@getDriverRouteLogsDatatable', 'as' => 'driver-route-logs-datatable']);
 
-                // Fleet & Expenses Reports (Admin View-only)
+
+            // Fleet & Expenses Reports (Admin View-only)
                 Route::get('fleet/fuel-reports', ['uses' => 'Admin\FleetReportController@fuelReports', 'as' => 'admin-fleet-fuel-reports']);
                 Route::get('fleet/get-fuel-reports-datatable', ['uses' => 'Admin\FleetReportController@getFuelReportsDatatable', 'as' => 'admin-fleet-fuel-reports-datatable']);
 
@@ -267,6 +268,7 @@
                 
                 Route::get('driver-product-create', ['uses' => 'Warehouse\DriverManagementController@productAdd', 'as' => 'driver-product-create']);
                 Route::get('driver-carry-forward-stock/{driver_id}', ['uses' => 'Warehouse\DriverManagementController@getDriverCarryForwardStock', 'as' => 'warehouse-driver-carry-forward-stock']);
+
                 Route::post('driver-product-store', ['uses' => 'Warehouse\DriverManagementController@productStore', 'as' => 'driver-product-store']);
                 Route::get('driver-management-report', ['uses' => 'Warehouse\DriverManagementController@driverManagementReport', 'as' => 'driver-management-report']);
                 Route::get('get-driver-management-report-datatable', ['uses' => 'Warehouse\DriverManagementController@getDriverManagementReportDatatable', 'as' => 'get-driver-management-report-datatable']);
@@ -274,15 +276,17 @@
                 Route::get('driver-product-list/{id}', ['uses' => 'Warehouse\DriverManagementController@driverProductList', 'as' => 'driver-product-list']);
                 Route::get('driver-product-edit/{id}', ['uses' => 'Warehouse\DriverManagementController@productEdit', 'as' => 'driver-product-edit']);
                 Route::post('driver-product-update/{id}', ['uses' => 'Warehouse\DriverManagementController@productUpdate', 'as' => 'driver-product-update']);
-
+                
                 Route::get('daily-sales-report', ['uses' => 'Warehouse\DailySalesReportController@index', 'as' => 'warehouse-daily-sales-report']);
                 Route::get('daily-sales-report-breakdown/{driver_id}/{date}', ['uses' => 'Warehouse\DailySalesReportController@driverBreakdown', 'as' => 'warehouse-daily-sales-report-breakdown']);
-                Route::get('driver-returns-data/{driver_id}/{date}', ['uses' => 'Warehouse\DailySalesReportController@getDriverReturns', 'as' => 'warehouse-driver-returns-data']);
                 Route::post('driver-return-store', ['uses' => 'Warehouse\DailySalesReportController@storeReturn', 'as' => 'warehouse-driver-return-store']);
 
                 Route::get('product-daily-sales-report', ['uses' => 'Warehouse\ProductDailySalesReportController@index', 'as' => 'warehouse-product-daily-sales-report']);
                 Route::get('product-daily-sales-report-breakdown/{product_id}/{date}', ['uses' => 'Warehouse\ProductDailySalesReportController@productDriverBreakdown', 'as' => 'warehouse-product-daily-sales-report-breakdown']);
                 Route::get('product-daily-sales-report-export', ['uses' => 'Warehouse\ProductDailySalesReportController@exportCsv', 'as' => 'warehouse-product-daily-sales-report-export']);
+
+                Route::get('driver-returns-data/{driver_id}/{date}', ['uses' => 'Warehouse\DailySalesReportController@getDriverReturns', 'as' => 'warehouse-driver-returns-data']);
+
 
                 // Vehicle Fleet Management (Fuel Tracking, Daily Expenses, Repair Costs)
                 Route::get('vehicle/get-driver-vehicle/{driver_id}', ['uses' => 'Warehouse\VehicleManagementController@getDriverVehicle', 'as' => 'warehouse-vehicle-get-driver-vehicle']);
@@ -315,7 +319,6 @@
                 Route::post('vehicle/repair-logs/{id}/update', ['uses' => 'Warehouse\VehicleManagementController@repairLogUpdate', 'as' => 'warehouse-vehicle-repair-log-update']);
                 Route::post('vehicle/repair-logs/{id}/delete', ['uses' => 'Warehouse\VehicleManagementController@repairLogDelete', 'as' => 'warehouse-vehicle-repair-log-delete']);
 
-                
                 
             });
     

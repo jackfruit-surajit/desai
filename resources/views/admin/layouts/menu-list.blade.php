@@ -61,6 +61,7 @@ $role = Role::find($user->role_id);
       ></a>
   </li>
 
+
   <li class="pc-item pc-hasmenu {{ request()->is('admin/fleet*') ? 'pc-trigger active' : '' }}">
     <a href="javascript:;" class="pc-link"
       ><span class="pc-micon"> <i class="fa fa-gas-pump"></i></span><span class="pc-mtext">Fleet & Expenses</span
@@ -72,13 +73,6 @@ $role = Role::find($user->role_id);
       <li class="pc-item {{ request()->routeIs('admin-fleet-repair*') ? 'active' : '' }}"><a class="pc-link" href="{{route('admin-fleet-repair-reports')}}">Repair & Service Reports</a></li>
     </ul>
   </li>
-
-
-  <!--<li class="pc-item pc-hasmenu">-->
-  <!--  <a href="#" class="pc-link"-->
-  <!--    ><span class="pc-micon"> <i class="fa fa-house"></i></span><span class="pc-mtext">Warehouse Management</span-->
-  <!--    ></a>-->
-  <!--</li>-->
   
   <li class="pc-item pc-hasmenu">
     <a href="{{route('products')}}" class="pc-link"
