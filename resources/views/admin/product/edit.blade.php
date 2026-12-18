@@ -27,6 +27,21 @@
                         <input type="hidden" name="product_id" value="{{$model->id}}">
    
                         <div class="col-md-6">
+                            <label for="category_id" class="form-label">Category<span class="required">*</span></label>
+                            <select class="form-select" name="category_id" id="category_id" required>
+                                <option value="">Select Category</option>
+                                @foreach($categories as $category)
+                                    <option value="{{ $category->id }}" {{ old('category_id', $model->category_id) == $category->id ? 'selected' : '' }}>
+                                        {{ $category->name }}@if($category->code) ({{ $category->code }})@endif
+                                    </option>
+                                @endforeach
+                            </select>
+                            @if ($errors->has('category_id'))
+                                <span class="help-block text-danger small"> {{ $errors->first('category_id') }} </span>
+                            @endif
+                        </div>
+
+                        <div class="col-md-6">
                             <label for="" class="form-label">Product's Name<span class="required">*</span></label>
                             <input type="text" class="form-control" placeholder="Product Name" name="product_name" value="{{ (old('product_name')!='') ? old('product_name') : $model->name}}" >
                             @if ($errors->has('product_name'))

@@ -68,6 +68,7 @@
                     <thead>
                         <tr>
                             <th scope="col">#</th>
+                            <th scope="col">Category</th>
                             <th scope="col">Product Name</th>
                             <th scope="col">Price / Per Case</th>
                             <th scope="col">Price / Per Bottle</th>
@@ -112,6 +113,7 @@
             },
             columns: [
                 {data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false},
+                {data: 'category_name', name: 'categories.name'},
                 {data: 'name', name: 'name'},
                 {data: 'per_case_price', name: 'per_case_price'},
                 {data: 'per_bottle_price', name: 'per_bottle_price'},

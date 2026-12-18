@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Yajra\Datatables\Datatables;
 use App\Models\Area;
+use App\Models\Category;
 use App\Models\Product;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DB;
@@ -19,12 +20,18 @@ class ProductController extends Controller
     }
     
     public function create(Request $request){
-        return view('admin.product.add');
+        $categories = Category::where('status', '1')
+            ->orderBy('sort_order', 'asc')
+            ->orderBy('name', 'asc')
+            ->get();
+
+        return view('admin.product.add', compact('categories'));
     }
     
     public function store(Request $request){
 
         $request->validate([
+            'category_id'      => 'required|integer|exists:categories,id',
             'product_name'     => 'required|string|unique:products,name',
             'per_case_price'   => 'required|numeric',
             'per_bottle_price' => 'required|numeric',
@@ -36,6 +43,7 @@ class ProductController extends Controller
         ]);
 
         $insert = Product::create([
+                'category_id' => $request->category_id,
                 'name' => $request->product_name,
                 'per_case_price' => $request->per_case_price,
                 'per_bottle_price' => $request->per_bottle_price,
@@ -56,9 +64,16 @@ class ProductController extends Controller
     
     public function getProductDatatable(Request $request) {
         
-        $data = DB::table('products')->orderBy('id','desc')->get();
+        $data = DB::table('products')
+            ->leftJoin('categories', 'products.category_id', '=', 'categories.id')
+            ->select('products.*', 'categories.name as category_name')
+            ->orderBy('products.id','desc')
+            ->get();
         return Datatables::of($data)
             ->addIndexColumn()
+            ->editColumn('category_name', function ($model) {
+                return $model->category_name ? e($model->category_name) : '-';
+            })
 
             ->editColumn('status', function ($model) {                
                 if ($model->status == '0') {
@@ -144,12 +159,20 @@ class ProductController extends Controller
         }
         $data['id'] = $id;
         $data['model'] = $model;
+        $data['categories'] = Category::where('status', '1')
+            ->when($model->category_id, function ($q) use ($model) {
+                $q->orWhere('id', $model->category_id);
+            })
+            ->orderBy('sort_order', 'asc')
+            ->orderBy('name', 'asc')
+            ->get();
         return view('admin.product.edit', $data);
     }
 
     public function update(Request $request) {
        $request->validate([
             'product_id' => 'required|integer',
+            'category_id'      => 'required|integer|exists:categories,id',
             'product_name'     => 'required|string|unique:products,name,'.$request->product_id,
             'per_case_price'   => 'required|numeric',
             'per_bottle_price' => 'required|numeric',
@@ -162,6 +185,7 @@ class ProductController extends Controller
         ]);
             
         $update = Product::where('id',$request->product_id)->update([
+                'category_id' => $request->category_id,
                 'name' => $request->product_name,
                 'per_case_price' => $request->per_case_price,
                 'per_bottle_price' => $request->per_bottle_price,
