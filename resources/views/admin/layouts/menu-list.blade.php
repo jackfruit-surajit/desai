@@ -95,6 +95,7 @@ $role = Role::find($user->role_id);
     <ul class="pc-submenu">
     
       <li class="pc-item"><a class="pc-link" href="{{route('invoice-list')}}">Daily sales</a></li>
+      <li class="pc-item {{ request()->routeIs('admin-warehouse-settlement*') || request()->routeIs('admin-warehouse-challan-report') ? 'active' : '' }}"><a class="pc-link" href="{{route('admin-warehouse-settlements')}}">Warehouse Settlements</a></li>
       <li class="pc-item"><a class="pc-link" href="{{route('driver-attendance')}}">Driver Attendance</a></li>
       <li class="pc-item"><a class="pc-link" href="{{route('driver-route-logs')}}">Driver Route Logs</a></li>
       <li class="pc-item"><a class="pc-link" href="{{route('sales-executive-attendance')}}">Sales Executive Attendance</a></li>

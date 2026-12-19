@@ -184,6 +184,10 @@
                 Route::get('fleet/repair-reports', ['uses' => 'Admin\FleetReportController@repairReports', 'as' => 'admin-fleet-repair-reports']);
                 Route::get('fleet/get-repair-reports-datatable', ['uses' => 'Admin\FleetReportController@getRepairReportsDatatable', 'as' => 'admin-fleet-repair-reports-datatable']);
 
+                // Warehouse Settlements (Consolidated Challan Reports)
+                Route::get('warehouse-settlements', ['uses' => 'Admin\WarehouseSettlementController@index', 'as' => 'admin-warehouse-settlements']);
+                Route::get('warehouse-settlements/challan-report', ['uses' => 'Admin\WarehouseSettlementController@challanReport', 'as' => 'admin-warehouse-challan-report']);
+
                 
             });
     

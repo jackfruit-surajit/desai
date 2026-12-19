@@ -172,12 +172,15 @@
             <strong><i class="fa fa-file-invoice me-1"></i> Consolidated Warehouse Challan Report</strong>
             <span class="badge bg-info text-dark">{{ $warehouse->name ?? 'Warehouse' }}</span>
         </div>
-        <form method="GET" action="{{ route('warehouse-driver-daily-settlement-challan-report') }}" class="d-flex align-items-center gap-2">
+        <form method="GET" action="{{ $reportAction ?? route('warehouse-driver-daily-settlement-challan-report') }}" class="d-flex align-items-center gap-2">
+            @if(!empty($isAdminView))
+                <input type="hidden" name="warehouse_id" value="{{ $warehouse->id }}">
+            @endif
             <label for="date" class="mb-0 small">Date:</label>
             <input type="date" name="date" id="date" class="form-control form-control-sm" value="{{ $reportDate }}" max="{{ date('Y-m-d') }}">
             <button type="submit" class="btn btn-sm btn-primary"><i class="fa fa-filter me-1"></i> Load</button>
             <button type="button" class="btn btn-sm btn-warning fw-bold" onclick="window.print()"><i class="fa fa-print me-1"></i> Print Challan Report</button>
-            <a href="{{ route('warehouse-driver-daily-settlement') }}" class="btn btn-sm btn-outline-light">Back</a>
+            <a href="{{ $backUrl ?? route('warehouse-driver-daily-settlement') }}" class="btn btn-sm btn-outline-light">Back</a>
         </form>
     </div>
 
