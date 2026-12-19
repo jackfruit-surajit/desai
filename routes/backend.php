@@ -292,6 +292,7 @@
                 Route::post('driver-return-store', ['uses' => 'Warehouse\DailySalesReportController@storeReturn', 'as' => 'warehouse-driver-return-store']);
 
                 Route::get('driver-daily-settlement', ['uses' => 'Warehouse\DriverDailySettlementController@index', 'as' => 'warehouse-driver-daily-settlement']);
+                Route::get('driver-daily-settlement/challan-report', ['uses' => 'Warehouse\DriverDailySettlementController@challanReport', 'as' => 'warehouse-driver-daily-settlement-challan-report']);
                 Route::get('driver-daily-settlement/{id}', ['uses' => 'Warehouse\DriverDailySettlementController@show', 'as' => 'warehouse-driver-daily-settlement-show']);
 
                 Route::get('product-daily-sales-report', ['uses' => 'Warehouse\ProductDailySalesReportController@index', 'as' => 'warehouse-product-daily-sales-report']);

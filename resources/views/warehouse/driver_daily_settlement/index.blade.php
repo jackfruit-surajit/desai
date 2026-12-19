@@ -129,6 +129,9 @@
                     <a href="{{ route('warehouse-driver-daily-settlement') }}" class="btn btn-outline-secondary">
                         <i class="ti ti-rotate me-1"></i> Show All
                     </a>
+                    <a href="{{ route('warehouse-driver-daily-settlement-challan-report', ['date' => $selectedDate ?: date('Y-m-d')]) }}" target="_blank" class="btn btn-warning fw-bold text-dark">
+                        <i class="fa fa-print me-1"></i> Challan Report
+                    </a>
                 </div>
             </div>
         </form>

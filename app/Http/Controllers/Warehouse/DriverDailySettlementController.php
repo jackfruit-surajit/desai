@@ -121,4 +121,163 @@ class DriverDailySettlementController extends Controller
             ],
         ]);
     }
+
+    /**
+     * Consolidated Warehouse Challan Report across all drivers for a selected date.
+     */
+    public function challanReport(Request $request)
+    {
+        $warehouse = Auth::guard('backend')->user();
+        $warehouse_id = $warehouse->id;
+        $reportDate = $request->filled('date') ? $request->date : date('Y-m-d');
+
+        $driverIds = DriverWarehouse::where('warehouse_id', $warehouse_id)
+            ->pluck('driver_id')
+            ->toArray();
+
+        $settlements = DriverDailySettlement::leftJoin('admins', 'driver_daily_settlements.driver_id', '=', 'admins.id')
+            ->select('driver_daily_settlements.*', 'admins.name as driver_name')
+            ->whereIn('driver_daily_settlements.driver_id', $driverIds)
+            ->where(function ($q) use ($warehouse_id) {
+                $q->where('driver_daily_settlements.warehouse_id', $warehouse_id)
+                  ->orWhereNull('driver_daily_settlements.warehouse_id');
+            })
+            ->whereDate('driver_daily_settlements.settlement_date', $reportDate)
+            ->orderBy('driver_daily_settlements.id', 'asc')
+            ->get();
+
+        // Today's category Cash & Crates
+        $todayCategories = [
+            'PET'   => ['cash' => 0.0, 'crates' => 0.0],
+            'WATER' => ['cash' => 0.0, 'crates' => 0.0],
+            'JUICE' => ['cash' => 0.0, 'crates' => 0.0],
+            'MILK'  => ['cash' => 0.0, 'crates' => 0.0],
+        ];
+
+        // Consolidated Cash Denominations
+        $denomTotals = [
+            'note_500'     => 0,
+            'note_200'     => 0,
+            'note_100'     => 0,
+            'note_50'      => 0,
+            'note_20'      => 0,
+            'note_10'      => 0,
+            'note_5'       => 0,
+            'coins_amount' => 0.0,
+            'cash_total'   => 0.0,
+        ];
+
+        $allExpenses = [];
+        $totalExpenses = 0.0;
+        $totalPending = 0.0;
+
+        $normalizeCategory = function ($cat) {
+            $c = strtoupper(trim((string) $cat));
+            if (in_array($c, ['CSD', 'PET', 'SODA', 'DRINKS', 'CAN'])) return 'PET';
+            if (str_contains($c, 'WATER')) return 'WATER';
+            if (str_contains($c, 'JUICE')) return 'JUICE';
+            if (str_contains($c, 'MILK') || str_contains($c, 'LASSI')) return 'MILK';
+            return 'PET';
+        };
+
+        foreach ($settlements as $s) {
+            // Products -> crates & cash per category
+            $products = is_array($s->products) ? $s->products : [];
+            $hasProductCash = false;
+            foreach ($products as $p) {
+                $catKey = $normalizeCategory($p['category'] ?? '');
+                $crates = (float) ($p['sold_cases'] ?? 0);
+                $sub = (float) ($p['sub_total'] ?? 0);
+                $todayCategories[$catKey]['crates'] += $crates;
+                $todayCategories[$catKey]['cash'] += $sub;
+                if ($sub > 0) $hasProductCash = true;
+            }
+            if (!$hasProductCash && is_array($s->category_totals)) {
+                $todayCategories['PET']['cash'] += (float) ($s->category_totals['csd_total'] ?? ($s->category_totals['pet_total'] ?? 0));
+                $todayCategories['WATER']['cash'] += (float) ($s->category_totals['water_total'] ?? 0);
+                $todayCategories['JUICE']['cash'] += (float) ($s->category_totals['juice_total'] ?? 0);
+                $todayCategories['MILK']['cash'] += (float) ($s->category_totals['milk_total'] ?? 0);
+            }
+
+            // Cash Denominations
+            $cd = is_array($s->cash_denominations) ? $s->cash_denominations : [];
+            $denomTotals['note_500'] += (int) ($cd['note_500'] ?? 0);
+            $denomTotals['note_200'] += (int) ($cd['note_200'] ?? 0);
+            $denomTotals['note_100'] += (int) ($cd['note_100'] ?? 0);
+            $denomTotals['note_50'] += (int) ($cd['note_50'] ?? 0);
+            $denomTotals['note_20'] += (int) ($cd['note_20'] ?? 0);
+            $denomTotals['note_10'] += (int) ($cd['note_10'] ?? 0);
+            $denomTotals['note_5'] += (int) ($cd['note_5'] ?? 0);
+            $denomTotals['coins_amount'] += (float) ($cd['coins_amount'] ?? 0);
+            $denomTotals['cash_total'] += (float) $s->cash_total;
+
+            // Expenses
+            $exps = is_array($s->expenditures) ? $s->expenditures : [];
+            foreach ($exps as $e) {
+                $amt = (float) ($e['amount'] ?? 0);
+                $allExpenses[] = [
+                    'driver' => $s->driver_name ?? ($s->delivered_by ?? ('Driver #' . $s->driver_id)),
+                    'type'   => $e['type'] ?? 'Expense',
+                    'amount' => $amt,
+                    'remark' => $e['remark'] ?? '',
+                ];
+            }
+            $totalExpenses += (float) $s->total_expenditure;
+            $totalPending += (float) $s->total_credit;
+        }
+
+        // Month-to-date ("Total Till Today") matrix
+        $monthStart = date('Y-m-01', strtotime($reportDate));
+        $dayOfMonth = max(1, (int) date('j', strtotime($reportDate)));
+        $daysInMonth = (int) date('t', strtotime($reportDate));
+
+        $mtdSettlements = DriverDailySettlement::whereIn('driver_id', $driverIds)
+            ->where(function ($q) use ($warehouse_id) {
+                $q->where('warehouse_id', $warehouse_id)
+                  ->orWhereNull('warehouse_id');
+            })
+            ->whereDate('settlement_date', '>=', $monthStart)
+            ->whereDate('settlement_date', '<=', $reportDate)
+            ->get();
+
+        $mtdMatrix = [
+            'PET'         => ['cash' => 0.0, 'crates' => 0.0, 'rate' => 0.0, 'projected' => 0.0],
+            'WATER'       => ['cash' => 0.0, 'crates' => 0.0, 'rate' => 0.0, 'projected' => 0.0],
+            'JUICE'       => ['cash' => 0.0, 'crates' => 0.0, 'rate' => 0.0, 'projected' => 0.0],
+            'MILK'        => ['cash' => 0.0, 'crates' => 0.0, 'rate' => 0.0, 'projected' => 0.0],
+            'GRAND_TOTAL' => ['cash' => 0.0, 'crates' => 0.0, 'rate' => 0.0, 'projected' => 0.0],
+        ];
+
+        foreach ($mtdSettlements as $ms) {
+            $prods = is_array($ms->products) ? $ms->products : [];
+            foreach ($prods as $p) {
+                $catKey = $normalizeCategory($p['category'] ?? '');
+                $mtdMatrix[$catKey]['crates'] += (float) ($p['sold_cases'] ?? 0);
+                $mtdMatrix[$catKey]['cash'] += (float) ($p['sub_total'] ?? 0);
+            }
+        }
+
+        foreach (['PET', 'WATER', 'JUICE', 'MILK'] as $k) {
+            $mtdMatrix['GRAND_TOTAL']['cash'] += $mtdMatrix[$k]['cash'];
+            $mtdMatrix['GRAND_TOTAL']['crates'] += $mtdMatrix[$k]['crates'];
+        }
+
+        foreach ($mtdMatrix as $k => &$m) {
+            $m['rate'] = $m['crates'] > 0 ? ($m['cash'] / $m['crates']) : 0.0;
+            $m['projected'] = ($m['crates'] / $dayOfMonth) * $daysInMonth;
+        }
+        unset($m);
+
+        return view('warehouse.driver_daily_settlement.challan_report', compact(
+            'warehouse',
+            'reportDate',
+            'settlements',
+            'todayCategories',
+            'denomTotals',
+            'allExpenses',
+            'totalExpenses',
+            'totalPending',
+            'mtdMatrix'
+        ));
+    }
 }
