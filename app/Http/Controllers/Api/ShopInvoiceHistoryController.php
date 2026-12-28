@@ -79,4 +79,55 @@ class ShopInvoiceHistoryController extends Controller
             'data'    => $invoices,
         ], 200);
     }
+
+    /**
+     * Update payment_mode and payment_status in invoice_history table.
+     *
+     * POST /api/shop-invoice-history/update-payment
+     */
+    public function updatePayment(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'invoice_history_id' => 'nullable|integer|required_without:invoice_id',
+            'invoice_id'         => 'nullable|integer|required_without:invoice_history_id',
+            'payment_mode'       => 'required|string|max:100',
+            'payment_status'     => 'required|string|in:paid,pending,partial,Paid,Pending,Partial',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => 422,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+                'data'    => [],
+            ], 422);
+        }
+
+        $query = InvoiceHistory::query();
+        if ($request->filled('invoice_history_id')) {
+            $query->where('id', (int) $request->input('invoice_history_id'));
+        } else {
+            $query->where('invoice_id', (int) $request->input('invoice_id'));
+        }
+
+        $history = $query->first();
+        if (!$history) {
+            return response()->json([
+                'status'  => 404,
+                'message' => 'Invoice history record not found.',
+                'data'    => [],
+            ], 404);
+        }
+
+        $history->update([
+            'payment_mode'   => trim($request->input('payment_mode')),
+            'payment_status' => strtolower(trim($request->input('payment_status'))),
+        ]);
+
+        return response()->json([
+            'status'  => 200,
+            'message' => 'Invoice payment details updated successfully.',
+            'data'    => $history->fresh(),
+        ], 200);
+    }
 }

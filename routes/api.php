@@ -67,10 +67,12 @@ Route::prefix('driver')->group(function() {
     Route::get('daily-settlement', ['uses' => 'Api\DriverDailySettlementController@getByDriver', 'as' => 'driver-daily-settlement-list']);
     Route::post('daily-settlement', ['uses' => 'Api\DriverDailySettlementController@store', 'as' => 'driver-daily-settlement']);
 
+    Route::post('shop-invoice-history', ['uses' => 'Api\ShopInvoiceHistoryController@index', 'as' => 'shop-invoice-history']);
+    Route::post('shop-invoice-history/update-payment', ['uses' => 'Api\ShopInvoiceHistoryController@updatePayment', 'as' => 'shop-invoice-history-update-payment']);
 });
 
 Route::get('product-list', ['uses' => 'Api\ProductApiController@productList', 'as' => 'product-list']);
-Route::post('shop-invoice-history', ['uses' => 'Api\ShopInvoiceHistoryController@index', 'as' => 'shop-invoice-history']);
+
 
 Route::prefix('sales-executive')->group(function() {
     Route::post('routes', ['uses' => 'Api\SalesExecutiveController@routeList', 'as' => 'route-list']);
