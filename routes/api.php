@@ -70,6 +70,7 @@ Route::prefix('driver')->group(function() {
 });
 
 Route::get('product-list', ['uses' => 'Api\ProductApiController@productList', 'as' => 'product-list']);
+Route::post('shop-invoice-history', ['uses' => 'Api\ShopInvoiceHistoryController@index', 'as' => 'shop-invoice-history']);
 
 Route::prefix('sales-executive')->group(function() {
     Route::post('routes', ['uses' => 'Api\SalesExecutiveController@routeList', 'as' => 'route-list']);
