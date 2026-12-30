@@ -118,8 +118,49 @@ class DriverDailySettlementController extends Controller
                 'difference'           => (float) $settlement->difference,
                 'remark'               => $settlement->remark ?? '',
                 'delivered_by'         => $settlement->delivered_by ?? '',
+                'approval_status'      => $settlement->approval_status ?? 'pending',
+                'received_by'          => $settlement->received_by ?? '',
+                'account_by'           => $settlement->account_by ?? '',
+                'approved_at'          => $settlement->approved_at ? $settlement->approved_at->format('d-m-Y h:i A') : '',
             ],
         ]);
+    }
+
+    /**
+     * Approve a driver's daily settlement from the Warehouse Panel.
+     */
+    public function approve(Request $request, $id)
+    {
+        $warehouseUser = Auth::guard('backend')->user();
+        $warehouse_id = $warehouseUser->id;
+
+        $settlement = DriverDailySettlement::find($id);
+        if (!$settlement) {
+            return redirect()->back()->with('error_msg', 'Settlement record not found.');
+        }
+
+        $isDriverAssigned = DriverWarehouse::where('warehouse_id', $warehouse_id)
+            ->where('driver_id', $settlement->driver_id)
+            ->exists();
+
+        if (!$isDriverAssigned) {
+            return redirect()->back()->with('error_msg', 'Driver is not assigned to your warehouse.');
+        }
+
+        if ($settlement->approval_status === 'approved') {
+            return redirect()->back()->with('success', 'This daily settlement is already approved.');
+        }
+
+        $settlement->update([
+            'warehouse_id'    => $settlement->warehouse_id ?: $warehouse_id,
+            'approval_status' => 'approved',
+            'received_by'     => $request->filled('received_by') ? trim($request->input('received_by')) : $warehouseUser->name,
+            'account_by'      => $request->filled('account_by') ? trim($request->input('account_by')) : $warehouseUser->name,
+            'approved_by'     => $warehouse_id,
+            'approved_at'     => now(),
+        ]);
+
+        return redirect()->back()->with('success', 'Driver daily settlement approved successfully.');
     }
 
     /**

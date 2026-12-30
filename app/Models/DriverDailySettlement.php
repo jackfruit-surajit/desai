@@ -33,12 +33,18 @@ class DriverDailySettlement extends Model
         'difference',
         'remark',
         'delivered_by',
+        'approval_status',
+        'received_by',
+        'account_by',
+        'approved_by',
+        'approved_at',
         'created_at',
         'updated_at',
     ];
 
     protected $casts = [
         'settlement_date'    => 'date',
+        'approved_at'        => 'datetime',
         'products'           => 'array',
         'category_totals'    => 'array',
         'old_receipts'       => 'array',

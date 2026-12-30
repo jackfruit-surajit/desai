@@ -98,6 +98,20 @@
 
 @section('content')
 
+    {{-- Flash Messages --}}
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fa fa-check-circle me-1"></i> {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+    @if (session('error_msg'))
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fa fa-exclamation-circle me-1"></i> {{ session('error_msg') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
     {{-- Filter Panel --}}
     <div class="filter-panel mb-4">
         <form method="GET" action="{{ route('warehouse-driver-daily-settlement') }}" id="settlementFilterForm">
@@ -241,12 +255,16 @@
                             <th>Online</th>
                             <th>Grand Cash (B)</th>
                             <th>Difference (A-B)</th>
+                            <th>Status</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($settlements as $idx => $item)
-                            @php $diff = (float) $item->difference; @endphp
+                            @php
+                                $diff = (float) $item->difference;
+                                $isApproved = ($item->approval_status ?? 'pending') === 'approved';
+                            @endphp
                             <tr>
                                 <td>{{ $idx + 1 }}</td>
                                 <td><strong class="text-white">{{ $item->driver_name ?? ($item->driver->name ?? ($item->delivered_by ?? ('Driver #' . $item->driver_id))) }}</strong></td>
@@ -267,9 +285,29 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <button type="button" class="btn btn-outline-info btn-sm btn-view-challan" data-id="{{ $item->id }}">
-                                        <i class="fa fa-eye me-1"></i> View Challan
-                                    </button>
+                                    @if($isApproved)
+                                        <span class="badge bg-success"><i class="fa fa-check-circle me-1"></i> Approved</span>
+                                    @else
+                                        <span class="badge bg-warning text-dark"><i class="fa fa-clock me-1"></i> Pending</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-1">
+                                        <button type="button" class="btn btn-outline-info btn-sm btn-view-challan" data-id="{{ $item->id }}">
+                                            <i class="fa fa-eye me-1"></i> View Challan
+                                        </button>
+                                        @if(!$isApproved)
+                                            <form method="POST"
+                                                  action="{{ route('warehouse-driver-daily-settlement-approve', $item->id) }}"
+                                                  onsubmit="return confirm('Approve this driver daily settlement?');"
+                                                  class="d-inline">
+                                                @csrf
+                                                <button type="submit" class="btn btn-success btn-sm">
+                                                    <i class="fa fa-check me-1"></i> Approve
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -422,6 +460,9 @@ $(document).ready(function () {
                                 <tr><th>GRAND CASH TOTAL = B</th><th class="text-end">₹ ${fmt(d.grand_cash_total)}</th></tr>
                                 <tr><th>DIFFERENCE = A - B</th><th class="text-end">₹ ${fmt(d.difference)}</th></tr>
                                 <tr><th>DELIVERED BY</th><td>${d.delivered_by || '-'}</td></tr>
+                                <tr><th>RECEIVED BY</th><td>${d.received_by || '-'}</td></tr>
+                                <tr><th>ACCOUNT BY</th><td>${d.account_by || '-'}</td></tr>
+                                <tr><th>STATUS</th><td>${d.approval_status === 'approved' ? '<span class="badge bg-success">Approved</span>' : '<span class="badge bg-warning text-dark">Pending</span>'}</td></tr>
                             </table>
                         </div>
                     </div>
