@@ -26,7 +26,8 @@ class DriverDailySettlementController extends Controller
         }
 
         $settlements = DriverDailySettlement::where('driver_id', (int) $request->driver_id)
-            ->orderBy('settlement_date', 'desc')
+            // ->orderBy('settlement_date', 'desc')
+            ->whereDate('settlement_date', date('Y-m-d'))
             ->orderBy('id', 'desc')
             ->get();
 
