@@ -409,14 +409,12 @@ $(document).ready(function () {
                         <td class="text-center">${p.delivered_cases || 0}c ${p.delivered_bottles || 0}b</td>
                         <td class="text-center">${p.returned_cases || 0}c ${p.returned_bottles || 0}b</td>
                         <td class="text-center fw-bold">${p.sold_cases || 0}c ${p.sold_bottles || 0}b</td>
-                        <td class="text-end">${fmt(p.rate)}</td>
-                        <td class="text-end fw-bold">${fmt(p.sub_total)}</td>
                     </tr>
                 `;
             });
             let catSummaryRow = `
                 <tr class="table-light fw-bold">
-                    <td colspan="7" class="text-center">
+                    <td colspan="5" class="text-center">
                         CSD: ₹ ${fmt(catTotals.CSD)} &nbsp;|&nbsp;
                         WATER: ₹ ${fmt(catTotals.WATER)} &nbsp;|&nbsp;
                         JUICE: ₹ ${fmt(catTotals.JUICE)} &nbsp;|&nbsp;
@@ -469,14 +467,12 @@ $(document).ready(function () {
                                         <th>Del.</th>
                                         <th>Ret.</th>
                                         <th>Sold</th>
-                                        <th class="text-end">Rate</th>
-                                        <th class="text-end">Sub-Total</th>
                                     </tr>
                                 </thead>
-                                <tbody>${prodRows ? (prodRows + catSummaryRow) : '<tr><td colspan="7" class="text-center">No products</td></tr>'}</tbody>
+                                <tbody>${prodRows ? (prodRows + catSummaryRow) : '<tr><td colspan="5" class="text-center">No products</td></tr>'}</tbody>
                                 <tfoot>
                                     <tr>
-                                        <th colspan="6" class="text-end">SOLD TOTAL</th>
+                                        <th colspan="4" class="text-end">SOLD TOTAL</th>
                                         <th class="text-end">₹ ${fmt(d.sold_total)}</th>
                                     </tr>
                                 </tfoot>

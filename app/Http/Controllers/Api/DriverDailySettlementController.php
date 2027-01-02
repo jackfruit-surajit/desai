@@ -221,11 +221,13 @@ class DriverDailySettlementController extends Controller
         $cashCollectionAmount = 0.0;
         $onlineCollectionCount = 0;
         $onlineCollectionAmount = 0.0;
+        $totalInvoiceAmount = 0.0;
 
         foreach ($invoiceHistories as $ih) {
             $mode = strtolower(trim((string) $ih->payment_mode));
             $status = strtolower(trim((string) $ih->payment_status));
             $amt = (float) ($ih->invoice_grand_total ?? 0);
+            $totalInvoiceAmount += $amt;
 
             if ($status === 'paid') {
                 if ($mode === 'cash') {
@@ -259,12 +261,166 @@ class DriverDailySettlementController extends Controller
                 'total_unsold_loose_bottles'       => $unsoldLoose,
                 'total_shop_visit_count'           => $totalShopVisitCount,
                 'total_invoice_created_count'      => $totalInvoiceCreatedCount,
+                'total_invoice_amount'             => round($totalInvoiceAmount, 2),
                 'total_closed_shop_count'          => $totalClosedShopCount,
                 'total_return_shop_count'          => $totalReturnShopCount,
                 // 'total_cash_collection_count'      => $cashCollectionCount,
                 'total_cash_collection_amount'     => round($cashCollectionAmount, 2),
                 // 'total_online_payment_count'       => $onlineCollectionCount,
                 'total_online_payment_amount'      => round($onlineCollectionAmount, 2),
+            ],
+        ], 200);
+    }
+
+    /**
+     * Get product-wise return, sold, and unsold case & bottle counts
+     * for a driver's daily assigned products.
+     *
+     * GET|POST /api/driver/daily-product-summary?driver_id=33
+     */
+    public function dailyProductSummary(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'driver_id' => 'required|integer|exists:admins,id',
+            'date'      => 'nullable|date',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => 422,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+                'data'    => [],
+            ], 422);
+        }
+
+        $driverId = (int) $request->input('driver_id');
+        $reportDate = $request->filled('date')
+            ? date('Y-m-d', strtotime($request->input('date')))
+            : date('Y-m-d');
+
+        $products = Product::where('status', '1')->get()->keyBy('id');
+
+        // 1. Assigned Stock on this date
+        $assignedRows = DB::table('driver_products')
+            ->join('driver_product_details', 'driver_products.id', '=', 'driver_product_details.driver_products_id')
+            ->where('driver_products.driver_id', $driverId)
+            ->where(function ($q) {
+                $q->whereNull('driver_product_details.status')
+                  ->orWhere('driver_product_details.status', '!=', '2');
+            })
+            ->where(function ($q) use ($reportDate) {
+                $q->whereDate('driver_products.assign_date', $reportDate)
+                  ->orWhere(function ($sub) use ($reportDate) {
+                      $sub->whereNull('driver_products.assign_date')
+                          ->whereDate('driver_products.created_at', $reportDate);
+                  });
+            })
+            ->select([
+                'driver_product_details.product_id',
+                DB::raw('COALESCE(SUM(driver_product_details.quantity), 0) as total_cases'),
+                DB::raw('COALESCE(SUM(driver_product_details.bottles), 0) as total_bottles'),
+            ])
+            ->groupBy('driver_product_details.product_id')
+            ->get()
+            ->keyBy('product_id');
+
+        // 2. Sold (from invoices)
+        $soldRows = DB::table('invoice')
+            ->join('invoice_data', 'invoice.id', '=', 'invoice_data.invoice_id')
+            ->where('invoice.driver_id', $driverId)
+            ->whereDate('invoice.created_at', $reportDate)
+            ->select([
+                'invoice_data.product_id',
+                DB::raw('COALESCE(SUM(invoice_data.quantity), 0) as sold_bottles'),
+            ])
+            ->groupBy('invoice_data.product_id')
+            ->get()
+            ->keyBy('product_id');
+
+        // 3. Returns (from driver_returns)
+        $returnRows = DB::table('driver_returns')
+            ->where('driver_id', $driverId)
+            ->whereDate('return_date', $reportDate)
+            ->select([
+                'product_id',
+                DB::raw('COALESCE(SUM(cases), 0) as total_cases'),
+                DB::raw('COALESCE(SUM(bottles), 0) as total_bottles'),
+            ])
+            ->groupBy('product_id')
+            ->get()
+            ->keyBy('product_id');
+
+        // 4. Replacements (from shop_product_replacements)
+        $replacementRows = DB::table('shop_product_replacements')
+            ->where('driver_id', $driverId)
+            ->where(function ($q) use ($reportDate) {
+                $q->whereDate('replace_date', $reportDate)
+                  ->orWhere(function ($sub) use ($reportDate) {
+                      $sub->whereNull('replace_date')
+                          ->whereDate('created_at', $reportDate);
+                  });
+            })
+            ->select([
+                'product_id',
+                DB::raw('COALESCE(SUM(cases), 0) as total_cases'),
+                DB::raw('COALESCE(SUM(bottles), 0) as total_bottles'),
+            ])
+            ->groupBy('product_id')
+            ->get()
+            ->keyBy('product_id');
+
+        $allProductIds = $assignedRows->keys()
+            ->merge($soldRows->keys())
+            ->merge($returnRows->keys())
+            ->unique();
+
+        $productWise = [];
+
+        foreach ($allProductIds as $pid) {
+            $p = $products->get($pid) ?? Product::find($pid);
+            if (!$p) {
+                continue;
+            }
+
+            $bpc = ($p->per_case_quantity > 0) ? (int) $p->per_case_quantity : 24;
+
+            $aRow = $assignedRows->get($pid);
+            $pAssignedB = $aRow ? (((int) $aRow->total_cases * $bpc) + (int) $aRow->total_bottles) : 0;
+
+            $sRow = $soldRows->get($pid);
+            $pSoldB = $sRow ? (int) $sRow->sold_bottles : 0;
+
+            $retRow = $returnRows->get($pid);
+            $pReturnB = $retRow ? (((int) $retRow->total_cases * $bpc) + (int) $retRow->total_bottles) : 0;
+
+            $repRow = $replacementRows->get($pid);
+            $pRepB = $repRow ? (((int) $repRow->total_cases * $bpc) + (int) $repRow->total_bottles) : 0;
+
+            $pUnsoldB = max(0, $pAssignedB - $pSoldB - $pRepB - $pReturnB);
+
+            $productWise[] = [
+                'product_id'       => (int) $pid,
+                'product_name'     => $p->name,
+                // 'per_case_quantity'=> $bpc,
+                'assigned_cases'   => intdiv($pAssignedB, $bpc),
+                'assigned_bottles' => $pAssignedB % $bpc,
+                'return_cases'     => intdiv($pReturnB, $bpc),
+                'return_bottles'   => $pReturnB % $bpc,
+                'sold_cases'       => intdiv($pSoldB, $bpc),
+                'sold_bottles'     => $pSoldB % $bpc,
+                'unsold_cases'     => intdiv($pUnsoldB, $bpc),
+                'unsold_bottles'   => $pUnsoldB % $bpc,
+            ];
+        }
+
+        return response()->json([
+            'status'  => 200,
+            'message' => 'Driver daily product summary fetched successfully.',
+            'data'    => [
+                'driver_id' => $driverId,
+                'date'      => $reportDate,
+                'products'  => $productWise,
             ],
         ], 200);
     }
