@@ -338,10 +338,31 @@ class DriverDailySettlementController extends Controller
             ->get()
             ->keyBy('product_id');
 
-        // 3. Returns (from driver_returns)
+        // 3. Returns & Carry Forward (from driver_returns)
         $returnRows = DB::table('driver_returns')
             ->where('driver_id', $driverId)
             ->whereDate('return_date', $reportDate)
+            ->where(function ($q) {
+                $q->where('is_return', 1)
+                  ->orWhere('is_carry_forward', 0);
+            })
+            ->select([
+                'product_id',
+                DB::raw('COALESCE(SUM(cases), 0) as total_cases'),
+                DB::raw('COALESCE(SUM(bottles), 0) as total_bottles'),
+            ])
+            ->groupBy('product_id')
+            ->get()
+            ->keyBy('product_id');
+
+        $carryForwardRows = DB::table('driver_returns')
+            ->where('driver_id', $driverId)
+            ->whereDate('return_date', $reportDate)
+            ->where('is_carry_forward', 1)
+            ->where(function ($q) {
+                $q->whereNull('is_return')
+                  ->orWhere('is_return', 0);
+            })
             ->select([
                 'product_id',
                 DB::raw('COALESCE(SUM(cases), 0) as total_cases'),
@@ -373,6 +394,8 @@ class DriverDailySettlementController extends Controller
         $allProductIds = $assignedRows->keys()
             ->merge($soldRows->keys())
             ->merge($returnRows->keys())
+            ->merge($carryForwardRows->keys())
+            ->merge($replacementRows->keys())
             ->unique();
 
         $productWise = [];
@@ -392,25 +415,28 @@ class DriverDailySettlementController extends Controller
             $pSoldB = $sRow ? (int) $sRow->sold_bottles : 0;
 
             $retRow = $returnRows->get($pid);
-            $pReturnB = $retRow ? (((int) $retRow->total_cases * $bpc) + (int) $retRow->total_bottles) : 0;
+
+            $cfRow = $carryForwardRows->get($pid);
+            $pCfB = $cfRow ? (((int) $cfRow->total_cases * $bpc) + (int) $cfRow->total_bottles) : 0;
 
             $repRow = $replacementRows->get($pid);
             $pRepB = $repRow ? (((int) $repRow->total_cases * $bpc) + (int) $repRow->total_bottles) : 0;
 
-            $pUnsoldB = max(0, $pAssignedB - $pSoldB - $pRepB - $pReturnB);
+            $pUnsoldB = max(0, $pAssignedB - $pSoldB - $pRepB  - $pCfB);
 
             $productWise[] = [
-                'product_id'       => (int) $pid,
-                'product_name'     => $p->name,
-                // 'per_case_quantity'=> $bpc,
-                'assigned_cases'   => intdiv($pAssignedB, $bpc),
-                'assigned_bottles' => $pAssignedB % $bpc,
-                'return_cases'     => intdiv($pReturnB, $bpc),
-                'return_bottles'   => $pReturnB % $bpc,
-                'sold_cases'       => intdiv($pSoldB, $bpc),
-                'sold_bottles'     => $pSoldB % $bpc,
-                'unsold_cases'     => intdiv($pUnsoldB, $bpc),
-                'unsold_bottles'   => $pUnsoldB % $bpc,
+                'product_id'          => (int) $pid,
+                'product_name'        => $p->name,
+                'per_case_quantity'   => $bpc,
+                'assigned_cases'      => intdiv($pAssignedB, $bpc),
+                'assigned_bottles'    => $pAssignedB % $bpc,
+
+                'replacement_cases'   => intdiv($pRepB, $bpc),
+                'replacement_bottles' => $pRepB % $bpc,
+                'sold_cases'          => intdiv($pSoldB, $bpc),
+                'sold_bottles'        => $pSoldB % $bpc,
+                'unsold_cases'        => intdiv($pUnsoldB, $bpc),
+                'unsold_bottles'      => $pUnsoldB % $bpc,
             ];
         }
 
