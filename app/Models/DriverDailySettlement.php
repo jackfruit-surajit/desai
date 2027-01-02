@@ -73,4 +73,68 @@ class DriverDailySettlement extends Model
     {
         return $this->belongsTo(Road::class, 'route_id');
     }
+
+    /**
+     * Compute consistent, verified totals for Delivery Challan & Consolidated Challan Report.
+     */
+    public function getComputedSummary(): array
+    {
+        $products = is_array($this->products) ? $this->products : [];
+        $oldReceipts = is_array($this->old_receipts) ? $this->old_receipts : [];
+        $expenditures = is_array($this->expenditures) ? $this->expenditures : [];
+        $credits = is_array($this->credits) ? $this->credits : [];
+        $onlineReceipts = is_array($this->online_receipts) ? $this->online_receipts : [];
+        $cd = is_array($this->cash_denominations) ? $this->cash_denominations : [];
+
+        $soldTotal = !empty($products)
+            ? collect($products)->sum(fn ($p) => (float) ($p['sub_total'] ?? 0))
+            : (float) ($this->sold_total ?? 0);
+
+        $oldReceiptTotal = !empty($oldReceipts)
+            ? collect($oldReceipts)->sum(fn ($r) => (float) ($r['amount'] ?? 0))
+            : (float) ($this->old_receipt_total ?? 0);
+
+        $grandSoldTotal = round($soldTotal + $oldReceiptTotal, 2);
+
+        $totalExpenditure = !empty($expenditures)
+            ? collect($expenditures)->sum(fn ($e) => (float) ($e['amount'] ?? 0))
+            : (float) ($this->total_expenditure ?? 0);
+
+        $totalCredit = !empty($credits)
+            ? collect($credits)->sum(fn ($c) => (float) ($c['amount'] ?? 0))
+            : (float) ($this->total_credit ?? 0);
+
+        $onlineReceiptTotal = !empty($onlineReceipts)
+            ? collect($onlineReceipts)->sum(fn ($o) => (float) ($o['amount'] ?? 0))
+            : (float) ($this->online_receipt_total ?? 0);
+
+        if (!empty($cd)) {
+            $cashTotal =
+                ((int) ($cd['note_500'] ?? 0) * 500) +
+                ((int) ($cd['note_200'] ?? 0) * 200) +
+                ((int) ($cd['note_100'] ?? 0) * 100) +
+                ((int) ($cd['note_50'] ?? 0) * 50) +
+                ((int) ($cd['note_20'] ?? 0) * 20) +
+                ((int) ($cd['note_10'] ?? 0) * 10) +
+                ((int) ($cd['note_5'] ?? 0) * 5) +
+                (float) ($cd['coins_amount'] ?? 0);
+        } else {
+            $cashTotal = (float) ($this->cash_total ?? 0);
+        }
+
+        $grandCashTotal = round($cashTotal + $totalExpenditure + $totalCredit + $onlineReceiptTotal, 2);
+        $difference = round($grandSoldTotal - $grandCashTotal, 2);
+
+        return [
+            'sold_total'           => round($soldTotal, 2),
+            'old_receipt_total'    => round($oldReceiptTotal, 2),
+            'grand_sold_total'     => $grandSoldTotal,
+            'total_expenditure'    => round($totalExpenditure, 2),
+            'total_credit'         => round($totalCredit, 2),
+            'online_receipt_total' => round($onlineReceiptTotal, 2),
+            'cash_total'           => round($cashTotal, 2),
+            'grand_cash_total'     => $grandCashTotal,
+            'difference'           => $difference,
+        ];
+    }
 }

@@ -374,7 +374,13 @@ $(document).ready(function () {
             let d = res.data;
             let prodRows = '';
             let sr = 1;
+            let catTotals = { CSD: 0, WATER: 0, JUICE: 0, MILK: 0 };
             (d.products || []).forEach(function (p) {
+                let cKey = (p.category || 'CSD').toUpperCase();
+                if (cKey === 'PET') cKey = 'CSD';
+                if (catTotals[cKey] !== undefined) {
+                    catTotals[cKey] += parseFloat(p.sub_total || 0);
+                }
                 prodRows += `
                     <tr>
                         <td class="text-center">${sr++}</td>
@@ -387,6 +393,16 @@ $(document).ready(function () {
                     </tr>
                 `;
             });
+            let catSummaryRow = `
+                <tr class="table-light fw-bold">
+                    <td colspan="7" class="text-center">
+                        CSD: ₹ ${fmt(catTotals.CSD)} &nbsp;|&nbsp;
+                        WATER: ₹ ${fmt(catTotals.WATER)} &nbsp;|&nbsp;
+                        JUICE: ₹ ${fmt(catTotals.JUICE)} &nbsp;|&nbsp;
+                        MILK: ₹ ${fmt(catTotals.MILK)}
+                    </td>
+                </tr>
+            `;
 
             let expRows = '';
             (d.expenditures || []).forEach(function (e) {
@@ -425,7 +441,7 @@ $(document).ready(function () {
                                         <th class="text-end">Sub-Total</th>
                                     </tr>
                                 </thead>
-                                <tbody>${prodRows || '<tr><td colspan="7" class="text-center">No products</td></tr>'}</tbody>
+                                <tbody>${prodRows ? (prodRows + catSummaryRow) : '<tr><td colspan="7" class="text-center">No products</td></tr>'}</tbody>
                                 <tfoot>
                                     <tr>
                                         <th colspan="6" class="text-end">SOLD TOTAL</th>

@@ -48,7 +48,20 @@ class DriverDailySettlementController extends Controller
 
         $settlements = $query->orderBy('driver_daily_settlements.settlement_date', 'desc')
             ->orderBy('driver_daily_settlements.id', 'desc')
-            ->get();
+            ->get()
+            ->map(function ($s) {
+                $calc = $s->getComputedSummary();
+                $s->sold_total = $calc['sold_total'];
+                $s->old_receipt_total = $calc['old_receipt_total'];
+                $s->grand_sold_total = $calc['grand_sold_total'];
+                $s->total_expenditure = $calc['total_expenditure'];
+                $s->total_credit = $calc['total_credit'];
+                $s->online_receipt_total = $calc['online_receipt_total'];
+                $s->cash_total = $calc['cash_total'];
+                $s->grand_cash_total = $calc['grand_cash_total'];
+                $s->difference = $calc['difference'];
+                return $s;
+            });
 
         $totalSubmissions = $settlements->count();
         $overallGrandSold = $settlements->sum(fn ($s) => (float) $s->grand_sold_total);
@@ -91,6 +104,8 @@ class DriverDailySettlementController extends Controller
             return response()->json(['status' => 403, 'message' => 'Driver is not assigned to your warehouse.'], 403);
         }
 
+        $calc = $settlement->getComputedSummary();
+
         return response()->json([
             'status' => 200,
             'data'   => [
@@ -103,19 +118,19 @@ class DriverDailySettlementController extends Controller
                 'products'             => $settlement->products ?? [],
                 'category_totals'      => $settlement->category_totals ?? [],
                 'old_receipts'         => $settlement->old_receipts ?? [],
-                'old_receipt_total'    => (float) $settlement->old_receipt_total,
-                'sold_total'           => (float) $settlement->sold_total,
-                'grand_sold_total'     => (float) $settlement->grand_sold_total,
+                'old_receipt_total'    => $calc['old_receipt_total'],
+                'sold_total'           => $calc['sold_total'],
+                'grand_sold_total'     => $calc['grand_sold_total'],
                 'expenditures'         => $settlement->expenditures ?? [],
-                'total_expenditure'    => (float) $settlement->total_expenditure,
+                'total_expenditure'    => $calc['total_expenditure'],
                 'credits'              => $settlement->credits ?? [],
-                'total_credit'         => (float) $settlement->total_credit,
+                'total_credit'         => $calc['total_credit'],
                 'online_receipts'      => $settlement->online_receipts ?? [],
-                'online_receipt_total' => (float) $settlement->online_receipt_total,
+                'online_receipt_total' => $calc['online_receipt_total'],
                 'cash_denominations'   => $settlement->cash_denominations ?? [],
-                'cash_total'           => (float) $settlement->cash_total,
-                'grand_cash_total'     => (float) $settlement->grand_cash_total,
-                'difference'           => (float) $settlement->difference,
+                'cash_total'           => $calc['cash_total'],
+                'grand_cash_total'     => $calc['grand_cash_total'],
+                'difference'           => $calc['difference'],
                 'remark'               => $settlement->remark ?? '',
                 'delivered_by'         => $settlement->delivered_by ?? '',
                 'approval_status'      => $settlement->approval_status ?? 'pending',
@@ -240,7 +255,8 @@ class DriverDailySettlementController extends Controller
                 $todayCategories['MILK']['cash'] += (float) ($s->category_totals['milk_total'] ?? 0);
             }
 
-            // Cash Denominations
+            // Cash Denominations (using verified computed summary)
+            $calc = $s->getComputedSummary();
             $cd = is_array($s->cash_denominations) ? $s->cash_denominations : [];
             $denomTotals['note_500'] += (int) ($cd['note_500'] ?? 0);
             $denomTotals['note_200'] += (int) ($cd['note_200'] ?? 0);
@@ -250,7 +266,8 @@ class DriverDailySettlementController extends Controller
             $denomTotals['note_10'] += (int) ($cd['note_10'] ?? 0);
             $denomTotals['note_5'] += (int) ($cd['note_5'] ?? 0);
             $denomTotals['coins_amount'] += (float) ($cd['coins_amount'] ?? 0);
-            $denomTotals['cash_total'] += (float) $s->cash_total;
+            $denomTotals['cash_total'] += $calc['cash_total'];
+            $s->cash_total = $calc['cash_total'];
 
             // Expenses
             $exps = is_array($s->expenditures) ? $s->expenditures : [];
@@ -263,8 +280,8 @@ class DriverDailySettlementController extends Controller
                     'remark' => $e['remark'] ?? '',
                 ];
             }
-            $totalExpenses += (float) $s->total_expenditure;
-            $totalPending += (float) $s->total_credit;
+            $totalExpenses += $calc['total_expenditure'];
+            $totalPending += $calc['total_credit'];
         }
 
         // Month-to-date ("Total Till Today") matrix
@@ -291,10 +308,22 @@ class DriverDailySettlementController extends Controller
 
         foreach ($mtdSettlements as $ms) {
             $prods = is_array($ms->products) ? $ms->products : [];
+            $hasProdCash = false;
             foreach ($prods as $p) {
                 $catKey = $normalizeCategory($p['category'] ?? '');
-                $mtdMatrix[$catKey]['crates'] += (float) ($p['sold_cases'] ?? 0);
-                $mtdMatrix[$catKey]['cash'] += (float) ($p['sub_total'] ?? 0);
+                $crates = (float) ($p['sold_cases'] ?? 0);
+                $sub = (float) ($p['sub_total'] ?? 0);
+                $mtdMatrix[$catKey]['crates'] += $crates;
+                $mtdMatrix[$catKey]['cash'] += $sub;
+                if ($sub > 0) {
+                    $hasProdCash = true;
+                }
+            }
+            if (!$hasProdCash && is_array($ms->category_totals)) {
+                $mtdMatrix['PET']['cash'] += (float) ($ms->category_totals['csd_total'] ?? ($ms->category_totals['pet_total'] ?? 0));
+                $mtdMatrix['WATER']['cash'] += (float) ($ms->category_totals['water_total'] ?? 0);
+                $mtdMatrix['JUICE']['cash'] += (float) ($ms->category_totals['juice_total'] ?? 0);
+                $mtdMatrix['MILK']['cash'] += (float) ($ms->category_totals['milk_total'] ?? 0);
             }
         }
 
