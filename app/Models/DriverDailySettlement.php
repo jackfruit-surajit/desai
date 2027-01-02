@@ -21,10 +21,12 @@ class DriverDailySettlement extends Model
         'total_sold_loose_bottles',
         'total_replacement_bottles',
         'total_replacement_cases',
+        'total_replacement_loose_bottles',
         'total_unsold_cases',
         'total_unsold_loose_bottles',
         'total_shop_visit_count',
         'total_invoice_created_count',
+        'total_invoice_amount',
         'total_closed_shop_count',
         'total_return_shop_count',
         'total_cash_collection_amount',
@@ -106,6 +108,9 @@ class DriverDailySettlement extends Model
         if ($soldTotal == 0 && (float) ($this->sold_total ?? 0) > 0) {
             $soldTotal = (float) $this->sold_total;
         }
+        if ($soldTotal == 0 && (float) ($this->total_invoice_amount ?? 0) > 0) {
+            $soldTotal = (float) $this->total_invoice_amount;
+        }
 
         $oldReceiptTotal = !empty($oldReceipts)
             ? collect($oldReceipts)->sum(fn ($r) => (float) ($r['amount'] ?? 0))
@@ -135,6 +140,9 @@ class DriverDailySettlement extends Model
             : (float) ($this->online_receipt_total ?? 0);
         if ($onlineReceiptTotal == 0 && (float) ($this->online_receipt_total ?? 0) > 0) {
             $onlineReceiptTotal = (float) $this->online_receipt_total;
+        }
+        if ($onlineReceiptTotal == 0 && (float) ($this->total_online_payment_amount ?? 0) > 0) {
+            $onlineReceiptTotal = (float) $this->total_online_payment_amount;
         }
 
         if (!empty($cd)) {

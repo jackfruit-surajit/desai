@@ -440,10 +440,12 @@ class DriverDailySettlementController extends Controller
             'total_sold_loose_bottles'        => 'nullable|integer|min:0',
             'total_replacement_bottles'       => 'nullable|integer|min:0',
             'total_replacement_cases'         => 'nullable|integer|min:0',
+            'total_replacement_loose_bottles' => 'nullable|integer|min:0',
             'total_unsold_cases'              => 'nullable|integer|min:0',
             'total_unsold_loose_bottles'      => 'nullable|integer|min:0',
             'total_shop_visit_count'          => 'nullable|integer|min:0',
             'total_invoice_created_count'     => 'nullable|integer|min:0',
+            'total_invoice_amount'            => 'nullable|numeric|min:0',
             'total_closed_shop_count'         => 'nullable|integer|min:0',
             'total_return_shop_count'         => 'nullable|integer|min:0',
             'total_cash_collection_amount'    => 'nullable|numeric|min:0',
@@ -507,6 +509,12 @@ class DriverDailySettlementController extends Controller
             $soldTotal = !empty($products)
                 ? collect($products)->sum(fn ($item) => (float) ($item['sub_total'] ?? 0))
                 : (float) $request->input('sold_total', 0);
+            if ($soldTotal == 0 && (float) $request->input('sold_total', 0) > 0) {
+                $soldTotal = (float) $request->input('sold_total', 0);
+            }
+            if ($soldTotal == 0 && (float) $request->input('total_invoice_amount', 0) > 0) {
+                $soldTotal = (float) $request->input('total_invoice_amount', 0);
+            }
 
             $oldReceiptTotal = !empty($oldReceipts)
                 ? collect($oldReceipts)->sum(fn ($item) => (float) ($item['amount'] ?? 0))
@@ -525,6 +533,9 @@ class DriverDailySettlementController extends Controller
             $onlineReceiptTotal = !empty($onlineReceipts)
                 ? collect($onlineReceipts)->sum(fn ($item) => (float) ($item['amount'] ?? 0))
                 : (float) $request->input('online_receipt_total', 0);
+            if ($onlineReceiptTotal == 0 && (float) $request->input('total_online_payment_amount', 0) > 0) {
+                $onlineReceiptTotal = (float) $request->input('total_online_payment_amount', 0);
+            }
 
             if (!empty($cashDenom)) {
                 $cashTotal =
@@ -556,10 +567,12 @@ class DriverDailySettlementController extends Controller
                 'total_sold_loose_bottles'        => (int) $request->input('total_sold_loose_bottles', 0),
                 'total_replacement_bottles'       => (int) $request->input('total_replacement_bottles', 0),
                 'total_replacement_cases'         => (int) $request->input('total_replacement_cases', 0),
+                'total_replacement_loose_bottles' => (int) $request->input('total_replacement_loose_bottles', 0),
                 'total_unsold_cases'              => (int) $request->input('total_unsold_cases', 0),
                 'total_unsold_loose_bottles'      => (int) $request->input('total_unsold_loose_bottles', 0),
                 'total_shop_visit_count'          => (int) $request->input('total_shop_visit_count', 0),
                 'total_invoice_created_count'     => (int) $request->input('total_invoice_created_count', 0),
+                'total_invoice_amount'            => number_format((float) $request->input('total_invoice_amount', 0), 2, '.', ''),
                 'total_closed_shop_count'         => (int) $request->input('total_closed_shop_count', 0),
                 'total_return_shop_count'         => (int) $request->input('total_return_shop_count', 0),
                 'total_cash_collection_amount'    => number_format((float) $request->input('total_cash_collection_amount', 0), 2, '.', ''),
