@@ -66,59 +66,59 @@ class AuthController extends Controller
     public function login(Request $request){
         
         $validator = Validator::make($request->all(), [
-            'mobile'   => 'sometimes|required_without:email|string',
-            'email'    => 'sometimes|required_without:mobile|string',
+            'mobile'   => 'required_without:email|nullable|string',
+            'email'    => 'required_without:mobile|nullable|string',
             'password' => 'required|string',
         ]);
     
         if ($validator->fails()) {
-            return response()->json(['status'  => 422, 'message' => $validator->errors(),'data'    => []], 422);
+            return response()->json(['status' => 422, 'message' => $validator->errors(), 'data' => []], 422);
         }
 
-        $identifier = $request->input('mobile') ?? $request->input('email');
+        $identifier = trim((string) ($request->input('mobile') ?: $request->input('email')));
+        if ($identifier === '') {
+            return response()->json(['status' => 422, 'message' => 'Mobile number or email is required.', 'data' => []], 422);
+        }
     
-        $user = Admin::where(function($q) use ($identifier) {
-            $q->where('phone', $identifier)->orWhere('email', $identifier);
-        })->first();
+        $user = Admin::whereIn('role_id', [2, 3])
+            ->where('is_hidden', 0)
+            ->where(function($q) use ($identifier) {
+                $q->where('phone', $identifier)->orWhere('email', $identifier);
+            })->first();
     
         if (!$user || !Hash::check($request->password, $user->password)) {
-            return response()->json(['status'  => 401, 'message' => 'Invalid mobile number/email or password.', 'data'    => []], 401);
+            return response()->json(['status' => 401, 'message' => 'Invalid mobile number/email or password.', 'data' => []], 401);
         }
+
+        if ((string) $user->status !== '1') {
+            return response()->json(['status' => 403, 'message' => 'Your account is inactive. Please contact Admin.', 'data' => []], 403);
+        }
+
+        Admin::where('id', $user->id)->update(['last_login' => now()]);
+        $user->last_login = now();
     
         // Create Sanctum token
         $token = $user->createToken('auth_token')->plainTextToken;
         
-        if(DriverPunchIn::where('user_id',$user->id)->whereDate('created_at',date('Y-m-d'))->first()){
-            $user->panch_in_status = "active";
-        }else{
-            $user->panch_in_status = "inactive";
-        }
+        $isActivePunch = DriverPunchIn::where('user_id', $user->id)
+            ->whereDate('created_at', date('Y-m-d'))
+            ->whereNull('punch_out_time')
+            ->exists();
+        $user->panch_in_status = $isActivePunch ? "active" : "inactive";
         
-        return response()->json([ 'status' => 200, 'message'      => 'Login successful.', 'access_token' => $token, 'token_type'   => 'Bearer', 'data' => $user], 200);
+        return response()->json([ 'status' => 200, 'message' => 'Login successful.', 'access_token' => $token, 'token_type' => 'Bearer', 'data' => $user], 200);
     }
 
 
-    // public function logout(Request $request){
-    //         $user = auth('api_backend')->user();
-    //         if($user){
-    //             $user->tokens()->delete();
-    //             return response()->json(['status' => 200, 'message' => 'Logout successful.', 'data'  =>[]], 200);
-    //         }
-    //         else{
-    //             return response()->json(['status' => 200, 'message' => 'Token expired.', 'data'  =>[]], 200);
-    //         }
-    // }
-    
     public function logout(Request $request)
     {
-        // dd(auth('api_backend')->user());
-        if($request->user()->currentAccessToken()->delete()){
-            return response()->json(['status' => 200, 'message' => 'Logout successful.', 'data'  =>[]], 200);
-        }
-        else{
-            return response()->json(['status' => 200, 'message' => 'Token expired.', 'data'  =>[]], 200);
+        $user = $request->user('sanctum') ?? $request->user();
+        if ($user && $user->currentAccessToken()) {
+            $user->currentAccessToken()->delete();
+            return response()->json(['status' => 200, 'message' => 'Logout successful.', 'data' => []], 200);
         }
 
+        return response()->json(['status' => 401, 'message' => 'Token expired or unauthenticated.', 'data' => []], 401);
     }
     
     
