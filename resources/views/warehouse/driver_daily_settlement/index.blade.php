@@ -312,6 +312,27 @@
                             </tr>
                         @endforeach
                     </tbody>
+                    <tfoot>
+                        <tr style="background: rgba(53, 66, 158, 0.45); font-weight: bold;">
+                            <td colspan="3" class="text-white text-uppercase">Overall Total</td>
+                            <td>₹ {{ number_format($overallSoldTotal, 2) }}</td>
+                            <td>₹ {{ number_format($overallOldReceiptTotal, 2) }}</td>
+                            <td class="text-success">₹ {{ number_format($overallGrandSold, 2) }}</td>
+                            <td>₹ {{ number_format($overallCashTotal, 2) }}</td>
+                            <td>₹ {{ number_format($overallExpenseTotal, 2) }}</td>
+                            <td>₹ {{ number_format($overallCreditTotal, 2) }}</td>
+                            <td>₹ {{ number_format($overallOnlineTotal, 2) }}</td>
+                            <td class="text-primary">₹ {{ number_format($overallGrandCash, 2) }}</td>
+                            <td>
+                                @if(abs($overallDifference) < 0.01)
+                                    <span class="badge bg-success">₹ 0.00 (Tallied)</span>
+                                @else
+                                    <span class="badge bg-danger">₹ {{ number_format($overallDifference, 2) }}</span>
+                                @endif
+                            </td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
         </div>
@@ -425,6 +446,17 @@ $(document).ready(function () {
                         <tr>
                             <td colspan="2"><strong>To / Route:</strong> ${d.route_name}</td>
                             <td><strong>Date:</strong> ${d.settlement_date}</td>
+                        </tr>
+                        <tr>
+                            <td colspan="3" style="background:#f8fafc;">
+                                <strong>Given:</strong> ${d.total_stock_given_cases}c ${d.total_stock_given_loose_bottles}b &nbsp;|&nbsp;
+                                <strong>Sold:</strong> ${d.total_sold_cases}c ${d.total_sold_loose_bottles}b &nbsp;|&nbsp;
+                                <strong>Unsold:</strong> ${d.total_unsold_cases}c ${d.total_unsold_loose_bottles}b &nbsp;|&nbsp;
+                                <strong>Visits:</strong> ${d.total_shop_visit_count} &nbsp;|&nbsp;
+                                <strong>Invoices:</strong> ${d.total_invoice_created_count} &nbsp;|&nbsp;
+                                <strong>Closed:</strong> ${d.total_closed_shop_count} &nbsp;|&nbsp;
+                                <strong>Return:</strong> ${d.total_return_shop_count}
+                            </td>
                         </tr>
                     </table>
                     <div class="row g-2">

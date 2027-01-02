@@ -64,11 +64,15 @@ class DriverDailySettlementController extends Controller
             });
 
         $totalSubmissions = $settlements->count();
+        $overallSoldTotal = $settlements->sum(fn ($s) => (float) $s->sold_total);
+        $overallOldReceiptTotal = $settlements->sum(fn ($s) => (float) $s->old_receipt_total);
         $overallGrandSold = $settlements->sum(fn ($s) => (float) $s->grand_sold_total);
         $overallCashTotal = $settlements->sum(fn ($s) => (float) $s->cash_total);
         $overallOnlineTotal = $settlements->sum(fn ($s) => (float) $s->online_receipt_total);
         $overallExpenseTotal = $settlements->sum(fn ($s) => (float) $s->total_expenditure);
         $overallCreditTotal = $settlements->sum(fn ($s) => (float) $s->total_credit);
+        $overallGrandCash = $settlements->sum(fn ($s) => (float) $s->grand_cash_total);
+        $overallDifference = round($overallGrandSold - $overallGrandCash, 2);
 
         return view('warehouse.driver_daily_settlement.index', compact(
             'warehouseDrivers',
@@ -76,11 +80,15 @@ class DriverDailySettlementController extends Controller
             'selectedDriverId',
             'settlements',
             'totalSubmissions',
+            'overallSoldTotal',
+            'overallOldReceiptTotal',
             'overallGrandSold',
             'overallCashTotal',
             'overallOnlineTotal',
             'overallExpenseTotal',
-            'overallCreditTotal'
+            'overallCreditTotal',
+            'overallGrandCash',
+            'overallDifference'
         ));
     }
 
@@ -136,7 +144,19 @@ class DriverDailySettlementController extends Controller
                 'approval_status'      => $settlement->approval_status ?? 'pending',
                 'received_by'          => $settlement->received_by ?? '',
                 'account_by'           => $settlement->account_by ?? '',
-                'approved_at'          => $settlement->approved_at ? $settlement->approved_at->format('d-m-Y h:i A') : '',
+                'approved_at'                     => $settlement->approved_at ? $settlement->approved_at->format('d-m-Y h:i A') : '',
+                'total_stock_given_cases'         => (int) ($settlement->total_stock_given_cases ?? 0),
+                'total_stock_given_loose_bottles' => (int) ($settlement->total_stock_given_loose_bottles ?? 0),
+                'total_sold_cases'                => (int) ($settlement->total_sold_cases ?? 0),
+                'total_sold_loose_bottles'        => (int) ($settlement->total_sold_loose_bottles ?? 0),
+                'total_replacement_cases'         => (int) ($settlement->total_replacement_cases ?? 0),
+                'total_replacement_bottles'       => (int) ($settlement->total_replacement_bottles ?? 0),
+                'total_unsold_cases'              => (int) ($settlement->total_unsold_cases ?? 0),
+                'total_unsold_loose_bottles'      => (int) ($settlement->total_unsold_loose_bottles ?? 0),
+                'total_shop_visit_count'          => (int) ($settlement->total_shop_visit_count ?? 0),
+                'total_invoice_created_count'     => (int) ($settlement->total_invoice_created_count ?? 0),
+                'total_closed_shop_count'         => (int) ($settlement->total_closed_shop_count ?? 0),
+                'total_return_shop_count'         => (int) ($settlement->total_return_shop_count ?? 0),
             ],
         ]);
     }

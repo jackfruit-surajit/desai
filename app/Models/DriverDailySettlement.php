@@ -103,24 +103,39 @@ class DriverDailySettlement extends Model
         $soldTotal = !empty($products)
             ? collect($products)->sum(fn ($p) => (float) ($p['sub_total'] ?? 0))
             : (float) ($this->sold_total ?? 0);
+        if ($soldTotal == 0 && (float) ($this->sold_total ?? 0) > 0) {
+            $soldTotal = (float) $this->sold_total;
+        }
 
         $oldReceiptTotal = !empty($oldReceipts)
             ? collect($oldReceipts)->sum(fn ($r) => (float) ($r['amount'] ?? 0))
             : (float) ($this->old_receipt_total ?? 0);
+        if ($oldReceiptTotal == 0 && (float) ($this->old_receipt_total ?? 0) > 0) {
+            $oldReceiptTotal = (float) $this->old_receipt_total;
+        }
 
         $grandSoldTotal = round($soldTotal + $oldReceiptTotal, 2);
 
         $totalExpenditure = !empty($expenditures)
             ? collect($expenditures)->sum(fn ($e) => (float) ($e['amount'] ?? 0))
             : (float) ($this->total_expenditure ?? 0);
+        if ($totalExpenditure == 0 && (float) ($this->total_expenditure ?? 0) > 0) {
+            $totalExpenditure = (float) $this->total_expenditure;
+        }
 
         $totalCredit = !empty($credits)
             ? collect($credits)->sum(fn ($c) => (float) ($c['amount'] ?? 0))
             : (float) ($this->total_credit ?? 0);
+        if ($totalCredit == 0 && (float) ($this->total_credit ?? 0) > 0) {
+            $totalCredit = (float) $this->total_credit;
+        }
 
         $onlineReceiptTotal = !empty($onlineReceipts)
             ? collect($onlineReceipts)->sum(fn ($o) => (float) ($o['amount'] ?? 0))
             : (float) ($this->online_receipt_total ?? 0);
+        if ($onlineReceiptTotal == 0 && (float) ($this->online_receipt_total ?? 0) > 0) {
+            $onlineReceiptTotal = (float) $this->online_receipt_total;
+        }
 
         if (!empty($cd)) {
             $cashTotal =
@@ -134,6 +149,9 @@ class DriverDailySettlement extends Model
                 (float) ($cd['coins_amount'] ?? 0);
         } else {
             $cashTotal = (float) ($this->cash_total ?? 0);
+        }
+        if ($cashTotal == 0 && (float) ($this->cash_total ?? 0) > 0) {
+            $cashTotal = (float) $this->cash_total;
         }
 
         $grandCashTotal = round($cashTotal + $totalExpenditure + $totalCredit + $onlineReceiptTotal, 2);
