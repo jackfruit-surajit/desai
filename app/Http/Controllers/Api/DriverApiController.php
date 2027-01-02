@@ -2063,7 +2063,9 @@ class DriverApiController extends Controller
                         'products.hsn_code',
                         'products.per_case_price',
                         'products.per_bottle_price',
-                        'products.per_case_quantity'
+                        'products.per_case_quantity',
+                        'products.cgst',
+                        'products.sgst'
                     ]);
 
         // Sold bottles from invoices
@@ -2113,14 +2115,19 @@ class DriverApiController extends Controller
             $remCases = intdiv($remainingBottles, $bpc);
             $remLoose = $remainingBottles % $bpc;
 
+            $totalGstPercent = (float) ($item->cgst ?? 0) + (float) ($item->sgst ?? 0);
+            $gstMultiplier = 1 + ($totalGstPercent / 100);
+            $casePriceWithGst = round((float) ($item->per_case_price ?? 0) * $gstMultiplier, 2);
+            $bottlePriceWithGst = round((float) ($item->per_bottle_price ?? 0) * $gstMultiplier, 2);
+
             $result[] = [
                 'product_id' => $item->product_id,
                 'name' => $item->name,
                 'hsn_code' => $item->hsn_code,
                 'case' => $remCases,
                 'bottles' => $remLoose,
-                'per_case_price' => $item->per_case_price,
-                'per_bottle_price' => $item->per_bottle_price,
+                'per_case_price' => number_format($casePriceWithGst, 2, '.', ''),
+                'per_bottle_price' => number_format($bottlePriceWithGst, 2, '.', ''),
             ];
         }
 
